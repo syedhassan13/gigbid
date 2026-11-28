@@ -16,7 +16,17 @@ from sqlalchemy import insert, select
 
 from apps.api import db
 
-SECRET = os.getenv("JWT_SECRET") or secrets.token_hex(32)
+def _jwt_secret() -> str:
+    """JWT signing key. Must be STABLE across restarts, or every session becomes 'invalid' when a free host
+    restarts the container. Order: JWT_SECRET -> derived from TOKEN_ENC_KEY -> random (dev only)."""
+    if os.getenv("JWT_SECRET"):
+        return os.environ["JWT_SECRET"]
+    if os.getenv("TOKEN_ENC_KEY"):
+        return hashlib.sha256(("gigbid-jwt|" + os.environ["TOKEN_ENC_KEY"]).encode()).hexdigest()
+    return secrets.token_hex(32)
+
+
+SECRET = _jwt_secret()
 _bearer = HTTPBearer(auto_error=False)
 
 

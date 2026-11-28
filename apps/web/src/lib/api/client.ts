@@ -20,6 +20,14 @@ const auth: Middleware = {
     request.headers.set("X-Trace-Id", crypto.randomUUID().replace(/-/g, ""));
     return request;
   },
+  async onResponse({ response, request }) {
+    // expired / invalid session (e.g. the server restarted): clear it and send the user to sign in again
+    if (response.status === 401 && !request.url.includes("/api/auth/login") && !request.url.includes("/api/auth/register")) {
+      setToken(null);
+      if (!window.location.pathname.startsWith("/login")) window.location.assign("/login");
+    }
+    return response;
+  },
 };
 
 export const api = createClient<paths>({ baseUrl: "" });
